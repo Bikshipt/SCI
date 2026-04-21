@@ -1,0 +1,44 @@
+version: "3.9"
+
+services:
+  python:
+    build:
+      context: .
+      dockerfile: python-service/Dockerfile
+    container_name: sci-python
+    environment:
+      - DEMO_MODE=${DEMO_MODE:-true}
+      - FRED_API_KEY=${FRED_API_KEY:-}
+      - NOAA_API_KEY=${NOAA_API_KEY:-}
+      - EIA_API_KEY=${EIA_API_KEY:-}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./python-service/data:/app/python-service/data
+      - ./python-service/models:/app/python-service/models
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: sci-redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sci-web
+    depends_on:
+      - python
+      - redis
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - PYTHON_SERVICE_URL=http://python:8000
+      - REDIS_URL=redis://redis:6379
+      - DEMO_MODE=${DEMO_MODE:-true}
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
